@@ -1,17 +1,21 @@
-# Tienda Online Adan — marketplace en desarrollo
+# Tienda Online Adán — marketplace comunitario
 
-El repositorio actual es una web estática servida desde GitHub Pages; no tiene `package.json` ni framework. Supabase brinda Auth, Postgres, Storage y Realtime. La clave publishable es pública; nunca publicar una clave `secret` o `service_role`.
+Sitio estático para GitHub Pages conectado a Supabase. La URL del proyecto y la publishable key están en el frontend y son públicas por diseño; nunca incluyas `SUPABASE_SECRET_KEY` o `service_role` en el repositorio.
 
-## Base de datos
+## Configuración necesaria
 
-`supabase/migrations/202612040001_marketplace_foundation.sql` crea el esquema inicial de perfiles, categorías, productos, fotos, favoritos, conversaciones, mensajes, carrito, pedidos, envíos, notificaciones y reportes, con RLS. Ejecutar el archivo en Supabase SQL Editor. Está preparado para proyectos nuevos; si ya ejecutaste una versión anterior con error, revisa el resultado en SQL Editor antes de volver a ejecutar.
+1. Ejecuta `supabase-setup.sql` en Supabase → SQL Editor. Ese esquema crea `public.listings` y el bucket `marketplace-listings`, junto con RLS y políticas de fotos.
+2. En Supabase Auth, habilita **Anonymous Sign-Ins**. El sitio crea una sesión anónima para asociar cada publicación y subir imágenes con permisos por propietario.
+3. Habilita GitHub Pages desde la rama `main` y raíz del repositorio.
 
-Configura Supabase Auth con proveedor de correo y URLs de retorno de GitHub Pages. No uses auth anónimo para cuentas permanentes. El bucket de fotos de productos es público; las fotos de perfil son privadas. La ubicación debe ser aproximada (ciudad/provincia), nunca una dirección exacta.
+## Funciones conectadas
 
-## Estado real
+- Lectura pública de publicaciones activas desde `public.listings`.
+- Publicación con título, categoría, precio, descripción, ciudad/zona, condiciones de entrega, nombre y WhatsApp.
+- Hasta 4 imágenes JPG/PNG/WebP, 5 MB cada una, en Storage `marketplace-listings`.
+- Búsqueda en título, descripción y localidad; filtros por categoría.
+- Contacto del vendedor mediante WhatsApp.
 
-La migración es la base de datos, no implementa por sí sola pantallas frontend. El `index.html` existente es un MVP anterior de anuncios y debe migrarse a este esquema para poder usar las nuevas tablas. Registro, perfiles editables, publicación basada en `products`, filtros, favoritos, chat, carrito/pedidos y panel de ventas todavía requieren implementación e integración en frontend.
+Las políticas RLS del esquema existente solo permiten al propietario editar o eliminar sus publicaciones; esta interfaz actual aún no implementa controles para editar/pausar/eliminar. Las sesiones son anónimas y están asociadas al navegador: borrar sus datos puede hacer perder el acceso a la sesión y a la administración de esos anuncios. No hay cuentas con email, pagos, chat, envíos calculados, ni panel administrativo en esta versión. Los anuncios y teléfonos son visibles públicamente; no publiques direcciones exactas.
 
-No hay backend de pagos, integración de tarifas/seguimiento de transportistas ni panel administrativo terminado. La función SQL de pedido crea una solicitud pendiente y nunca declara un pago como exitoso. El acceso de moderación usa `app_metadata.role` administrado desde un entorno confiable, nunca metadata editable por el usuario.
-
-Prueba las migraciones primero en un proyecto de desarrollo. Revisa RLS y políticas antes de permitir datos reales. No se puede afirmar que la aplicación esté lista para producción hasta integrar y probar cada flujo.
+Si Supabase devuelve `Invalid API key`, verifica que la publishable key corresponde a este proyecto y esté activa. No reemplaces la clave con una `secret`.
